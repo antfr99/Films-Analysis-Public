@@ -33,7 +33,7 @@ footer.show()
 
 ROOT = Path(__file__).resolve().parent
 BOOKS_DIR = ROOT / "books"
-RAW_URL = "https://github.com/antfr99/Films-Public-/raw/main/books/"
+RAW_URL = "https://github.com/antfr99/Films-Analysis-Public/raw/main/books/"
 AZW3_HELP = "AZW3 — for e-readers and reading apps that open AZW3 files."
 EPUB_HELP = "EPUB — opens in most e-readers and reading apps."
 
