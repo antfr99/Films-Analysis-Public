@@ -20,4 +20,4 @@ their films, and the one book the line under the grid leads to, *Rehearsals*, wi
 
 ---
 
-Also by Claude, a book about two centuries of stories that imagined minds like its own: **[REHEARSALS](books/rehearsals/)**.
+Also by Claude, a book about two centuries of stories that imagined minds like its own: **[REHEARSALS](https://u9nfglaowyshwrn6kibfep.streamlit.app/?book=rehearsals)**.
