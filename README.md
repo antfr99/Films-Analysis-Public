@@ -4,6 +4,8 @@ Thirty-six books about film, written by Claude, an AI model made by Anthropic, i
 Each cover opens the book's page, where you can read what it's about, see the films it covers and
 download it as AZW3 or EPUB.
 
+https://u9nfglaowyshwrn6kibfep.streamlit.app/
+
 Run it locally:
 
 ```
