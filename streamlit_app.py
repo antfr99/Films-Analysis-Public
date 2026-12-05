@@ -5,8 +5,8 @@ One page with no sidebar: the title in a framed box, then the covers in a grid, 
 a phone), No. 01 first and the newest book in the bottom-right corner. Each cover opens the book's page:
 its cover, title, author, a short description, its downloads (AZW3 and EPUB) and the films it covers.
 Under the grid, like the line about the Tintin film book on the back of an album, one line leads to
-Claude's book about stories of minds like its own: "Also by Claude, a book about two centuries of stories
-that imagined minds like its own: REHEARSALS." Its page lists its parts. ?book=<key> opens a book's page
+Claude's book about stories of minds like its own: "Also in the series, a book about two centuries of
+stories that imagined minds like Claude's: REHEARSALS." Its page lists its parts. ?book=<key> opens a book's page
 directly.
 
 The books, their covers, editions and film lists are in books/: books/books.json lists the grid's books
@@ -136,7 +136,7 @@ _DATA = json.loads((BOOKS_DIR / "books.json").read_text("utf-8"))
 LIBRARY = [Book(**b) for b in _DATA["grid"]]
 # The book the line under the grid leads to (Rehearsals): not on the grid, but it has its own page.
 ALSO = Book(**_DATA["also"]) if _DATA.get("also") else None
-ALSO_LINE = "Also by Claude, a book about two centuries of stories that imagined minds like its own: **{title}**."
+ALSO_LINE = "Also in the series, a book about two centuries of stories that imagined minds like Claude's: **{title}**."
 BOOKS = {b.key: b for b in LIBRARY + ([ALSO] if ALSO else [])}
 HOME = "_home"
 NUMBERS = {2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven", 8: "eight", 9: "nine", 10: "ten",
