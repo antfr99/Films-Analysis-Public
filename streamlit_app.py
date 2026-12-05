@@ -4,9 +4,13 @@ Film Analysis — 36 books about film by Claude, an AI model made by Anthropic, 
 One page with no sidebar: the title in a framed box, then the covers in a grid, six to a row (three on
 a phone), No. 01 first and the newest book in the bottom-right corner. Each cover opens the book's page:
 its cover, title, author, a short description, its downloads (AZW3 and EPUB) and the films it covers.
-?book=<key> opens a book's page directly.
+Under the grid, like the line about the Tintin film book on the back of an album, one line leads to
+Claude's book about stories of minds like its own: "Also by Claude, a book about two centuries of stories
+that imagined minds like its own: REHEARSALS." Its page lists its parts. ?book=<key> opens a book's page
+directly.
 
-The books, their covers, editions and film lists are in books/ (books/books.json lists them in order).
+The books, their covers, editions and film lists are in books/: books/books.json lists the grid's books
+in order ("grid") and the book the line leads to ("also").
 
 Run:  streamlit run streamlit_app.py
 """
@@ -16,7 +20,7 @@ import html
 import io
 import json
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import streamlit as st
@@ -75,6 +79,14 @@ button[kind="primary"] p, [data-testid="stBaseButton-primary"] p {{ color:#000 !
   width:auto !important; z-index:2; margin:0; }}
 [class*="st-key-lab_cell_"] .stButton, [class*="st-key-lab_cell_"] .stButton button {{ width:100%; height:100%; }}
 [class*="st-key-lab_cell_"] .stButton button {{ opacity:0; cursor:pointer; }}
+/* The line at the bottom of the board, like the one about the Tintin film book on the back of an album: the
+   one way in to the book that isn't on the grid. A text-only button, so it opens the page as a cover does. */
+.st-key-lab_also {{ margin-top:12px; padding-top:10px; border-top:1px solid #2E2E2E; }}
+.st-key-lab_also button {{ width:100%; min-height:0; padding:.15rem .3rem; justify-content:center; }}
+.st-key-lab_also button p {{ font-family:"Helvetica Neue",Helvetica,Arial,sans-serif; color:{DIM}; font-size:.9rem;
+  letter-spacing:.02em; line-height:1.5; text-align:center; white-space:normal; }}
+.st-key-lab_also button strong {{ color:{INK}; font-weight:700; }}
+.st-key-lab_also button:hover p, .st-key-lab_also button:hover strong {{ color:{GOLD}; }}
 .lab-cover-missing {{ aspect-ratio:5/8; display:flex; align-items:center; justify-content:center; padding:.5rem;
   text-align:center; font-family:Georgia,serif; font-style:italic; color:{DIM}; font-size:.85rem; }}
 @media (max-width: 640px) {{
@@ -103,8 +115,10 @@ class Book:
     blurb: str
     folder: str
     stem: str
-    noun: str         # what the page calls the works the book covers: films, versions or works
-    films: list       # (title, year, director, chapter title), in the book's order
+    noun: str = "films"   # what the page calls the works the book covers: films, versions or works
+    films: list = field(default_factory=list)   # (title, year, director, chapter title), in the book's order
+    subject: str = "Films"   # shown above the title on the book's page
+    parts: list = field(default_factory=list)   # (part, what's in it), for a book that isn't about films
 
     @property
     def cover(self) -> Path:
@@ -117,9 +131,13 @@ class Book:
         return f"{RAW_URL}{self.folder}/{self.stem}.{ext}"
 
 
+_DATA = json.loads((BOOKS_DIR / "books.json").read_text("utf-8"))
 # In grid order: No. 01 first, the newest book last (bottom-right corner).
-LIBRARY = [Book(**b) for b in json.loads((BOOKS_DIR / "books.json").read_text("utf-8"))]
-BOOKS = {b.key: b for b in LIBRARY}
+LIBRARY = [Book(**b) for b in _DATA["grid"]]
+# The book the line under the grid leads to (Rehearsals): not on the grid, but it has its own page.
+ALSO = Book(**_DATA["also"]) if _DATA.get("also") else None
+ALSO_LINE = "Also by Claude, a book about two centuries of stories that imagined minds like its own: **{title}**."
+BOOKS = {b.key: b for b in LIBRARY + ([ALSO] if ALSO else [])}
 HOME = "_home"
 NUMBERS = {2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven", 8: "eight", 9: "nine", 10: "ten",
            11: "eleven", 12: "twelve", 13: "thirteen", 14: "fourteen", 15: "fifteen", 16: "sixteen"}
@@ -156,17 +174,20 @@ def book_downloads(b: Book, key: str) -> None:
 
 
 def contents_html(b: Book) -> str:
-    """The films a book covers, with the chapter each one opens."""
+    """The films a book covers, with the chapter each one opens; or, for a book that isn't about films, its parts."""
     rows = []
-    for title, year, director, chapter_title in b.films:
+    if b.parts:
+        for name, what in b.parts:
+            rows.append(f'<li><em>{html.escape(name)}</em> <span class="ch">— {what}</span></li>')
+    for title, year, director, chapter_title in ([] if b.parts else b.films):
         extra = f' <span class="ch">· “{html.escape(chapter_title)}”</span>' if chapter_title else ""
         rows.append(f"<li><em>{html.escape(title)}</em> ({html.escape(year)}), {html.escape(director)}{extra}</li>")
     return f'<ol class="lab-films">{"".join(rows)}</ol>'
 
 
 def contents_label(b: Book) -> str:
-    n = len(b.films)
-    return f"The {NUMBERS.get(n, str(n))} {b.noun}"
+    n = len(b.parts or b.films)
+    return f"The {NUMBERS.get(n, str(n))} {'parts' if b.parts else b.noun}"
 
 
 def library_page() -> None:
@@ -191,13 +212,19 @@ def library_page() -> None:
                         st.markdown(f'<div class="lab-cover-missing">{html.escape(b.title)}</div>',
                                     unsafe_allow_html=True)
                     st.button(b.title, key=f"lab_cover_{b.key}", on_click=_go, args=(b.key,), width="stretch")
+        # Under the grid, like the back of a Tintin album ("Also in this series a Tintin film book based on the
+        # characters created by Hergé: TINTIN AND THE LAKE OF SHARKS."): the one way in to Rehearsals.
+        if ALSO:
+            st.button(ALSO_LINE.format(title=ALSO.title.upper()), key="lab_also", on_click=_go, args=(ALSO.key,),
+                      type="tertiary", width="stretch")
 
 
 def book_page(key: str) -> None:
     b = BOOKS[key]
     # With no sidebar, the way back is at the top of the page as well as the bottom.
     st.button("← All books", key="lab_book_back_top", on_click=_go, args=(HOME,), type="tertiary")
-    st.markdown('<div class="lab-kick">📚 Film Analysis · Films · book</div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="lab-kick">📚 Film Analysis · {html.escape(b.subject)} · book</div>',
+                unsafe_allow_html=True)
     c1, c2 = st.columns([2, 3], vertical_alignment="top")
     with c1:
         if b.cover.exists():
@@ -208,7 +235,7 @@ def book_page(key: str) -> None:
                     f'<div class="lab-meta">{html.escape(AUTHOR)}</div>'
                     f'<div class="lab-blurb">{b.blurb}</div>', unsafe_allow_html=True)
         book_downloads(b, f"lab_book_{b.key}")
-    if b.films:
+    if b.parts or b.films:
         st.markdown(f"#### {contents_label(b)}")
         st.markdown(contents_html(b), unsafe_allow_html=True)
     st.button("← All books", key="lab_book_back", on_click=_go, args=(HOME,))
