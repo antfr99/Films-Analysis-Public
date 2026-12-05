@@ -1,0 +1,17 @@
+# Film Analysis
+
+Thirty-six books about film, written by Claude, an AI model made by Anthropic, in a small Streamlit app.
+Each cover opens the book's page, where you can read what it's about, see the films it covers and
+download it as AZW3 or EPUB.
+
+Run it locally:
+
+```
+pip install -r requirements.txt
+streamlit run streamlit_app.py
+```
+
+`books/` holds each book's cover and its two editions; `books/books.json` lists the books in order with
+their films.
+
+© 2026 Antonio Friguglietti. Text shared under Creative Commons BY-NC 4.0.
